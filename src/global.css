@@ -1,0 +1,38 @@
+:root {
+  color-scheme: light;
+  --ink: #1b2624;
+  --ink-soft: #55625f;
+  --panel: #fbfcfb;
+  --bed: #e3e8e7;
+  --line: #d3dad8;
+  --line-strong: #8b9794;
+  --error: #a3260f;
+  --focus: #1463d8;
+  --radius: 6px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font:
+    0.9375rem/1.45 system-ui,
+    sans-serif;
+}
+
+button,
+input {
+  color: inherit;
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

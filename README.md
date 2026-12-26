@@ -1,65 +1,64 @@
-# Qwik App ⚡️
+# Keyring maker
 
-- [Qwik Docs](https://qwik.dev/)
-- [Discord](https://qwik.dev/chat)
-- [Qwik GitHub](https://github.com/QwikDev/qwik)
-- [@QwikDev](https://twitter.com/QwikDev)
-- [Vite](https://vitejs.dev/)
+Turns text into a two-colour, 3D-printable keyring. Type a name, pick a font and colours, check the 3D preview, then download it as 3MF or STL.
 
----
+Live at [keyring-maker.euans.space](https://keyring-maker.euans.space).
 
-## Project Structure
+Everything runs in the browser. There is no backend, and neither the text nor any uploaded font leaves the user's device.
 
-This project is using Qwik with [QwikRouter](https://qwik.dev/docs/). QwikRouter is just an extra set of tools on top of Qwik to make it easier to build a full site, including directory-based routing, layouts, and more.
+## Features
 
-Inside your project, you'll see the following directory structure:
+- Text laid out with the font's own kerning, plus adjustable letter spacing
+- 12 bundled fonts, or upload a TTF, OTF or WOFF file
+- Colour pickers for the text and the background
+- Adjustable letter height, border, thicknesses, and hole size and position
+- A background that is always one piece, even with spaces, accents and dotted letters
 
-```
-├── public/
-│   └── ...
-└── src/
-    ├── components/
-    │   └── ...
-    └── routes/
-        └── ...
-```
+The bundled fonts cover Latin text only. For anything else, such as Japanese, upload a font.
 
-- `src/routes`: Provides the directory-based routing, which can include a hierarchy of `layout.tsx` layout files, and an `index.tsx` file as the page. Additionally, `index.ts` files are endpoints. Please see the [routing docs](https://qwik.dev/docs/routing/) for more info.
+### Which file to download
 
-- `src/components`: Recommended directory for components.
-
-- `public`: Any static assets, like images, can be placed in the public directory. Please see the [Vite public directory](https://vitejs.dev/guide/assets.html#the-public-directory) for more info.
-
-## Add Integrations and deployment
-
-Use the `npm run qwik add` command to add additional integrations. Some examples of integrations includes: Cloudflare, Netlify or Express Server, and the [Static Site Generator (SSG)](https://qwik.dev/docs/guides/static-site-generation/).
-
-```shell
-npm run qwik add # or `yarn qwik add`
-```
+- **3MF** holds the text and the background as separate coloured parts. Slicers vary in how they read the colours, so you may have to assign filaments yourself.
+- **STL** is a single piece, as the format has no colour. To print it in two colours, change filament at the height shown under the download buttons.
 
 ## Development
 
-Development mode uses [Vite's development server](https://vitejs.dev/). The `dev` command will server-side render (SSR) the output during development.
+You need Node.js 24, which is what CI uses.
 
 ```shell
-npm start # or `yarn start`
+npm ci
+npm start
 ```
 
-> Note: during dev mode, Vite may request a significant number of `.js` files. This does not represent a Qwik production build.
+| Command           | What it does                                                |
+| ----------------- | ----------------------------------------------------------- |
+| `npm start`       | Runs the development server and opens the browser           |
+| `npm test`        | Runs the tests                                              |
+| `npm run build`   | Checks types, lints, and builds the static site into `dist` |
+| `npm run preview` | Builds for production and serves the result locally         |
+| `npm run fmt`     | Formats the code                                            |
 
-## Preview
+## How it works
 
-The preview command will create a production build of the client modules, a production build of `src/entry.preview.tsx`, and run a local server. The preview server is only for convenience to preview a production build locally and should not be used as a production server.
+The app is built with [Qwik](https://qwik.dev). The interface is in `src/components/keyring-designer`, and the generator is in `src/lib/keyring`:
 
-```shell
-npm run preview # or `yarn preview`
-```
+1. `shaping.ts` lays out the text with [HarfBuzz](https://github.com/harfbuzz/harfbuzzjs) and returns the letters' outlines.
+2. `geometry.ts` builds the background, hole and raised text with [Manifold](https://github.com/elalish/manifold), which keeps the meshes watertight.
+3. `viewer.ts` shows the result with [three.js](https://threejs.org), and `export.ts` writes the files.
 
-## Production
+### Adding a font
 
-The production build will generate client and server modules by running both client and server build commands. The build command will use Typescript to run a type check on the source code.
+1. Install its Fontsource package at version 5, such as `npm install @fontsource/chewy@5`. Version 6 only ships WOFF2, which HarfBuzz can't read.
+2. Add it to `src/lib/keyring/fonts.ts`, and to the list in `keyring.test.ts`.
 
-```shell
-npm run build # or `yarn build`
-```
+## Deployment
+
+The site is built with Qwik's static adapter (`adapters/ssg`) and hosted on GitHub Pages. `.github/workflows/ci.yml` tests and builds every pull request, and deploys every push to `main`.
+
+It needs setting up once:
+
+1. In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
+2. Add a `CNAME` DNS record from `keyring-maker.euans.space` to `<owner>.github.io`, where `<owner>` is the account that owns the repository.
+3. On the same settings page, set **Custom domain** to `keyring-maker.euans.space`. Once the DNS check passes, turn on **Enforce HTTPS**.
+
+The site has to be served from the root of its domain. If the domain changes, update `origin` in `adapters/ssg/vite.config.ts`.
