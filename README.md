@@ -57,4 +57,4 @@ The site is built with Qwik's static adapter (`adapters/ssg`) and hosted on GitH
 
 In the repository's **Settings → Pages**, **Source** is **GitHub Actions** and **Custom domain** is `keyring-maker.euans.space`. No `CNAME` file is needed. Cloudflare handles DNS and HTTPS for the domain, so **Enforce HTTPS** is left off in GitHub.
 
-The site has to be served from the root of its domain. If the domain changes, update `origin` in `adapters/ssg/vite.config.ts`.
+The site has to be served from the root of its domain. If the domain changes, update `src/lib/site.ts` and `public/robots.txt`.

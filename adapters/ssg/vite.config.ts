@@ -1,5 +1,6 @@
 import { ssgAdapter } from "@qwik.dev/router/adapters/ssg/vite";
 import { extendConfig } from "@qwik.dev/router/vite";
+import { SITE_ORIGIN } from "../../src/lib/site.ts";
 import baseConfig from "../../vite.config.ts";
 
 export default extendConfig(baseConfig, () => {
@@ -12,7 +13,7 @@ export default extendConfig(baseConfig, () => {
     },
     plugins: [
       ssgAdapter({
-        origin: "https://keyring-maker.euans.space",
+        origin: SITE_ORIGIN,
       }),
     ],
   };

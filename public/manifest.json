@@ -1,9 +1,23 @@
 {
   "$schema": "https://json.schemastore.org/web-manifest-combined.json",
+  "id": "/",
   "name": "Keyring maker",
   "short_name": "Keyring maker",
-  "start_url": ".",
+  "description": "Turn any text into a two-colour 3D-printable keyring.",
+  "lang": "en-GB",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#fbfcfb",
-  "description": "Turn any text into a two-colour 3D-printable keyring."
+  "theme_color": "#e3e8e7",
+  "icons": [
+    { "src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" },
+    {
+      "src": "/icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ]
 }

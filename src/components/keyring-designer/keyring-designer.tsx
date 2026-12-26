@@ -57,20 +57,18 @@ export const KeyringDesigner = component$(() => {
   const fontError = useSignal("");
   const previewError = useSignal("");
 
-  const readShape = $(
-    (): KeyringShape => ({
-      text: shape.text.value,
-      capHeight: shape.capHeight.value,
-      letterSpacing: shape.letterSpacing.value,
-      outline: shape.outline.value,
-      baseThickness: shape.baseThickness.value,
-      textThickness: shape.textThickness.value,
-      hasHole: shape.hasHole.value,
-      holeDiameter: shape.holeDiameter.value,
-      holeWall: shape.holeWall.value,
-      holePosition: shape.holePosition.value,
-    }),
-  );
+  const readShape = $((): KeyringShape => ({
+    text: shape.text.value,
+    capHeight: shape.capHeight.value,
+    letterSpacing: shape.letterSpacing.value,
+    outline: shape.outline.value,
+    baseThickness: shape.baseThickness.value,
+    textThickness: shape.textThickness.value,
+    hasHole: shape.hasHole.value,
+    holeDiameter: shape.holeDiameter.value,
+    holeWall: shape.holeWall.value,
+    holePosition: shape.holePosition.value,
+  }));
 
   // Load the heavy parts once the page is up.
   // eslint-disable-next-line qwik/no-use-visible-task
@@ -225,7 +223,12 @@ export const KeyringDesigner = component$(() => {
       </section>
 
       <form class="controls" preventdefault:submit onSubmit$={() => {}}>
-        <h1>Keyring maker</h1>
+        <header>
+          <h1>Keyring maker</h1>
+          <p>
+            Turn a name or any other text into a two-colour keyring to 3D print.
+          </p>
+        </header>
 
         <div class="text-field">
           <label for="keyring-text">Text</label>
