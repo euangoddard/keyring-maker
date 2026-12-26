@@ -55,10 +55,6 @@ The app is built with [Qwik](https://qwik.dev). The interface is in `src/compone
 
 The site is built with Qwik's static adapter (`adapters/ssg`) and hosted on GitHub Pages. `.github/workflows/ci.yml` tests and builds every pull request, and deploys every push to `main`.
 
-It needs setting up once:
-
-1. In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
-2. Add a `CNAME` DNS record from `keyring-maker.euans.space` to `<owner>.github.io`, where `<owner>` is the account that owns the repository.
-3. On the same settings page, set **Custom domain** to `keyring-maker.euans.space`. Once the DNS check passes, turn on **Enforce HTTPS**.
+In the repository's **Settings → Pages**, **Source** is **GitHub Actions** and **Custom domain** is `keyring-maker.euans.space`. No `CNAME` file is needed. Cloudflare handles DNS and HTTPS for the domain, so **Enforce HTTPS** is left off in GitHub.
 
 The site has to be served from the root of its domain. If the domain changes, update `origin` in `adapters/ssg/vite.config.ts`.
