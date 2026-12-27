@@ -12,8 +12,6 @@ export interface Mesh {
 export interface KeyringModel {
   base: Mesh;
   text: Mesh;
-  /** Base and text fused into one body, for formats without colour. */
-  solid: Mesh;
   /** Width, depth and height in mm. */
   size: [number, number, number];
 }
@@ -57,21 +55,10 @@ export function buildKeyring(
     const textBody = own(
       own(centredLetters.extrude(textThickness)).translate(0, 0, baseThickness),
     );
-    // Sink the letters into the base, so that the bodies overlap and fuse
-    // rather than merely touch.
-    const sunkText = own(
-      own(centredLetters.extrude(textThickness + baseThickness / 2)).translate(
-        0,
-        0,
-        baseThickness / 2,
-      ),
-    );
-    const solid = own(baseBody.add(sunkText));
 
     return {
       base: toMesh(baseBody),
       text: toMesh(textBody),
-      solid: toMesh(solid),
       size: [
         max[0] - min[0],
         max[1] - min[1],

@@ -139,21 +139,23 @@ export const KeyringDesigner = component$(() => {
     track(viewer)?.setColours(colours);
   });
 
-  const download = $(async (format: "3mf" | "stl") => {
+  const download = $(async (format: "3mf" | "zip") => {
     if (!engine.value) return;
     try {
       // Build afresh, in case the preview hasn't caught up with the settings.
       const current = await readShape();
       const { model } = await engine.value.build(fontId.value, current);
       if (!model) return;
-      const { fileNameFor, to3mf, toStl } =
+      const { fileNameFor, to3mf, toStlZip } =
         await import("~/lib/keyring/export");
       const bytes =
-        format === "stl"
-          ? toStl(model)
+        format === "zip"
+          ? toStlZip(model)
           : to3mf(model, { text: textColour.value, base: baseColour.value });
       const url = URL.createObjectURL(
-        new Blob([bytes], { type: `model/${format}` }),
+        new Blob([bytes], {
+          type: format === "zip" ? "application/zip" : "model/3mf",
+        }),
       );
       const link = document.createElement("a");
       link.href = url;
@@ -415,15 +417,14 @@ export const KeyringDesigner = component$(() => {
             <button
               type="button"
               disabled={!size.value}
-              onClick$={() => download("stl")}
+              onClick$={() => download("zip")}
             >
-              Download STL
+              Download STL (ZIP)
             </button>
           </div>
           <p>
-            3MF keeps the two colours as separate parts. STL is a single piece:
-            for two colours, change filament at{" "}
-            {shape.baseThickness.value.toFixed(1)} mm.
+            3MF keeps the two colours as separate parts of one file. The ZIP has
+            an STL for each colour: import both together, as one object.
           </p>
         </div>
       </form>

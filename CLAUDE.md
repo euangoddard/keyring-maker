@@ -24,7 +24,7 @@ Before finishing a change, run `npm run fmt`, `npm test` and `npm run build`, wh
 
 - Lengths are in millimetres. Z is up, the background sits on z = 0, and the model is centred on x and y.
 - Every mesh must be watertight, and the background must be a single piece with exactly one hole through it (or none, if the hole is turned off). The tests check this for each font. Extend them when changing the geometry.
-- The 3MF uses `base` and `text` as separate parts that touch. The STL uses `solid`, where they're fused.
+- Both downloads use `base` and `text` as separate parts that touch: the 3MF as two parts of one object, and the ZIP as two STLs. The parts must share an origin, so that slicers line them up.
 
 ## Conventions
 

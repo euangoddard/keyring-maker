@@ -2,9 +2,21 @@ import { strToU8, zipSync } from "fflate";
 import type { KeyringModel, Mesh } from "./geometry";
 import type { KeyringColours } from "./params";
 
-/** Binary STL of the fused model. The format can't carry colour. */
-export function toStl({ solid }: KeyringModel): Uint8Array<ArrayBuffer> {
-  const { positions, triangles } = solid;
+/**
+ * ZIP with an STL for each colour, as the format can't carry colour itself.
+ * Both share an origin, so slicers line them up when they're imported together.
+ */
+export function toStlZip({
+  base,
+  text,
+}: KeyringModel): Uint8Array<ArrayBuffer> {
+  return zipSync({
+    "background.stl": toStl(base),
+    "text.stl": toStl(text),
+  });
+}
+
+function toStl({ positions, triangles }: Mesh): Uint8Array<ArrayBuffer> {
   const count = triangles.length / 3;
   const bytes = new Uint8Array(84 + count * 50);
   const view = new DataView(bytes.buffer);

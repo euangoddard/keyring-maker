@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { strFromU8, unzipSync } from "fflate";
 import Module from "manifold-3d";
 import { beforeAll, describe, expect, test } from "vitest";
-import { fileNameFor, to3mf, toStl } from "./export";
+import { fileNameFor, to3mf, toStlZip } from "./export";
 import { buildKeyring, type KeyringModel, type Mesh } from "./geometry";
 import { DEFAULT_COLOURS, DEFAULT_SHAPE, type KeyringShape } from "./params";
 import { toSfnt } from "./sfnt";
@@ -98,6 +98,24 @@ function heights({ positions }: Mesh): number[] {
   return [...zs].sort((a, b) => a - b);
 }
 
+function readStl(stl: Uint8Array) {
+  const view = new DataView(stl.buffer, stl.byteOffset, stl.byteLength);
+  const count = view.getUint32(80, true);
+  expect(stl.byteLength).toBe(84 + count * 50);
+
+  let volume = 0;
+  const zs = new Set<number>();
+  for (let i = 0; i < count; i++) {
+    const [a, b, c, d, e, f, g, h, k] = Array.from({ length: 9 }, (_, j) =>
+      view.getFloat32(84 + i * 50 + 12 + j * 4, true),
+    );
+    volume +=
+      (a * (e * k - f * h) - b * (d * k - f * g) + c * (d * h - e * g)) / 6;
+    [c, f, k].forEach((z) => zs.add(z));
+  }
+  return { count, volume, heights: [...zs].sort((a, b) => a - b) };
+}
+
 const width = (typeface: Typeface, text: string) => {
   const xs = shapeText(typeface, text, 10, 0).contours.flatMap((c) =>
     c.map(([x]) => x),
@@ -157,23 +175,21 @@ describe("geometry", () => {
   test.each(FONTS)("makes printable parts with %s", (file) => {
     const typeface = [load(file)];
     for (const text of ["Charlie", "Zoë & Jim", "i", "A   B", "8%", "Ooo!"]) {
-      const { base, text: letters, solid } = built({ text }, typeface);
-      for (const mesh of [base, letters, solid]) {
+      const { base, text: letters } = built({ text }, typeface);
+      for (const mesh of [base, letters]) {
         expect(openEdges(mesh), text).toBe(0);
       }
       expect(pieces(base), text).toBe(1);
-      expect(pieces(solid), text).toBe(1);
       expect(throughHoles(base), text).toBe(1);
-      expect(throughHoles(solid), text).toBe(1);
     }
   });
 
   test("keeps the hole intact all the way round", () => {
     for (let holePosition = 0; holePosition <= 360; holePosition += 5) {
-      const { solid } = built({ text: "Lily J", holePosition });
-      expect(pieces(solid), `${holePosition}`).toBe(1);
-      expect(throughHoles(solid), `${holePosition}`).toBe(1);
-      expect(openEdges(solid), `${holePosition}`).toBe(0);
+      const { base } = built({ text: "Lily J", holePosition });
+      expect(pieces(base), `${holePosition}`).toBe(1);
+      expect(throughHoles(base), `${holePosition}`).toBe(1);
+      expect(openEdges(base), `${holePosition}`).toBe(0);
     }
   });
 
@@ -194,7 +210,7 @@ describe("geometry", () => {
   });
 
   test("can leave the hole out", () => {
-    expect(throughHoles(built({ hasHole: false }).solid)).toBe(0);
+    expect(throughHoles(built({ hasHole: false }).base)).toBe(0);
   });
 
   test("survives extreme settings", () => {
@@ -205,10 +221,10 @@ describe("geometry", () => {
       { text: "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW", capHeight: 40 },
     ];
     for (const options of extremes) {
-      const { solid } = built(options);
-      expect(pieces(solid)).toBe(1);
-      expect(throughHoles(solid)).toBe(1);
-      expect(openEdges(solid)).toBe(0);
+      const { base } = built(options);
+      expect(pieces(base)).toBe(1);
+      expect(throughHoles(base)).toBe(1);
+      expect(openEdges(base)).toBe(0);
     }
   });
 
@@ -219,26 +235,25 @@ describe("geometry", () => {
 });
 
 describe("export", () => {
-  test("writes an STL with outward-facing triangles", () => {
-    const model = built();
-    const stl = toStl(model);
-    const view = new DataView(stl.buffer);
-    const count = view.getUint32(80, true);
-    expect(count).toBe(model.solid.triangles.length / 3);
-    expect(stl.byteLength).toBe(84 + count * 50);
+  test("writes a ZIP with an STL for each colour", () => {
+    const model = built({ baseThickness: 2, textThickness: 1.5 });
+    const files = unzipSync(toStlZip(model));
+    expect(Object.keys(files)).toEqual(["background.stl", "text.stl"]);
+
+    const background = readStl(files["background.stl"]);
+    const text = readStl(files["text.stl"]);
+    expect(background.count).toBe(model.base.triangles.length / 3);
+    expect(text.count).toBe(model.text.triangles.length / 3);
+    // They must stay in place relative to each other.
+    expect(background.heights).toEqual([0, 2]);
+    expect(text.heights).toEqual([2, 3.5]);
 
     // The enclosed volume is only positive if the triangles face outwards.
-    let volume = 0;
-    for (let i = 0; i < count; i++) {
-      const [a, b, c, d, e, f, g, h, k] = Array.from({ length: 9 }, (_, j) =>
-        view.getFloat32(84 + i * 50 + 12 + j * 4, true),
-      );
-      volume +=
-        (a * (e * k - f * h) - b * (d * k - f * g) + c * (d * h - e * g)) / 6;
-    }
-    const [x, y, z] = model.size;
-    expect(volume).toBeGreaterThan(0.3 * x * y * z);
-    expect(volume).toBeLessThan(x * y * z);
+    const [x, y] = model.size;
+    expect(background.volume).toBeGreaterThan(0.3 * x * y * 2);
+    expect(background.volume).toBeLessThan(x * y * 2);
+    expect(text.volume).toBeGreaterThan(0.1 * x * y * 1.5);
+    expect(text.volume).toBeLessThan(x * y * 1.5);
   });
 
   test("writes a 3MF with both parts in their colours", () => {
@@ -259,7 +274,7 @@ describe("export", () => {
   });
 
   test("names files after the text", () => {
-    expect(fileNameFor("Zoë & Jim!", "stl")).toBe("zoe-jim-keyring.stl");
+    expect(fileNameFor("Zoë & Jim!", "zip")).toBe("zoe-jim-keyring.zip");
     expect(fileNameFor("♥", "3mf")).toBe("text-keyring.3mf");
   });
 });

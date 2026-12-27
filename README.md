@@ -1,6 +1,6 @@
 # Keyring maker
 
-Turns text into a two-colour, 3D-printable keyring. Type a name, pick a font and colours, check the 3D preview, then download it as 3MF or STL.
+Turns text into a two-colour, 3D-printable keyring. Type a name, pick a font and colours, check the 3D preview, then download it as a 3MF or a pair of STLs.
 
 Live at [keyring-maker.euans.space](https://keyring-maker.euans.space).
 
@@ -19,7 +19,7 @@ The bundled fonts cover Latin text only. For anything else, such as Japanese, up
 ### Which file to download
 
 - **3MF** holds the text and the background as separate coloured parts. Slicers vary in how they read the colours, so you may have to assign filaments yourself.
-- **STL** is a single piece, as the format has no colour. To print it in two colours, change filament at the height shown under the download buttons.
+- **STL** has no colour, so it comes as a ZIP with `background.stl` and `text.stl`. Unzip it and import both files together. In Bambu Studio, answer yes when asked whether to load them as a single object with multiple parts, which keeps them lined up, then assign a filament to each part.
 
 ## Development
 
